@@ -1,0 +1,15 @@
+{
+  "appId": "com.khayal.couplecare",
+  "appName": "Khayal",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  },
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_icon_config_sample",
+      "iconColor": "#e11d48",
+      "sound": "beep.wav"
+    }
+  }
+}

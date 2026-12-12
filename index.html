@@ -1,0 +1,1843 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#3b0a22" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Khayal" />
+  <!-- Dynamic PWA Manifest link populated via Blob URL -->
+  <link id="pwa-manifest-link" rel="manifest" href="about:blank" />
+  <title>Khayal — Couple Care & Snap App 💕</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Plus Jakarta Sans & Pacifico -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Pacifico&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Canvas Confetti -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Plus Jakarta Sans', 'sans-serif'],
+            cursive: ['Pacifico', 'cursive'],
+          },
+          animation: {
+            'ring-shake': 'ringShake 0.45s ease-in-out infinite',
+            'pop-in': 'popIn 0.28s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards',
+          },
+          keyframes: {
+            ringShake: {
+              '0%, 100%': { transform: 'rotate(0deg) scale(1)' },
+              '20%': { transform: 'rotate(-14deg) scale(1.08)' },
+              '40%': { transform: 'rotate(14deg) scale(1.08)' },
+              '60%': { transform: 'rotate(-10deg) scale(1.05)' },
+              '80%': { transform: 'rotate(10deg) scale(1.05)' },
+            },
+            popIn: {
+              '0%': { opacity: '0', transform: 'scale(0.88)' },
+              '100%': { opacity: '1', transform: 'scale(1)' },
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      background: linear-gradient(180deg, #fff5f7 0%, #ffe4ec 52%, #fce7f3 100%);
+      color: #3b0a22;
+      min-height: 100vh;
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .plum-header {
+      background: linear-gradient(135deg, #2b0618 0%, #4d0d2c 55%, #831843 100%);
+      color: #fff5f7;
+    }
+
+    .care-card {
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(244, 63, 94, 0.22);
+      box-shadow: 0 10px 26px -8px rgba(131, 24, 67, 0.14);
+    }
+
+    .plum-card {
+      background: linear-gradient(145deg, #2b0618 0%, #4d0d2c 100%);
+      color: #fff1f5;
+      border: 1px solid rgba(251, 113, 133, 0.35);
+      box-shadow: 0 14px 30px -8px rgba(43, 6, 24, 0.38);
+    }
+
+    /* Camera & Snap Filters */
+    .filter-none { filter: none; }
+    .filter-warm { filter: contrast(1.06) saturate(1.28) sepia(0.18) brightness(1.04); }
+    .filter-pink { filter: contrast(1.03) saturate(1.25) hue-rotate(-10deg) brightness(1.06); }
+    .filter-vintage { filter: contrast(1.12) saturate(0.82) sepia(0.35) brightness(0.96); }
+    .filter-golden { filter: contrast(1.08) saturate(1.38) sepia(0.28) brightness(1.05); }
+    .filter-bw { filter: grayscale(1) contrast(1.15); }
+  </style>
+</head>
+<body class="antialiased pb-24">
+
+  <!-- Toast Banner -->
+  <div id="toast-banner" class="fixed top-4 left-1/2 -translate-x-1/2 z-[160] transition-all duration-300 opacity-0 pointer-events-none transform -translate-y-4 w-[92%] max-w-sm">
+    <div class="bg-[#2b0618] text-rose-50 px-4 py-3 rounded-2xl shadow-2xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 border border-rose-400/40 text-center">
+      <span id="toast-icon" class="text-lg">💕</span>
+      <span id="toast-text">Notification</span>
+    </div>
+  </div>
+
+  <!-- Cute Popup Modal (Late Sleep Alert) -->
+  <div id="modal-cute-popup" class="hidden fixed inset-0 z-[150] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="plum-card rounded-3xl p-6 max-w-xs w-full text-center space-y-4 animate-pop-in">
+      <div id="cute-popup-emoji" class="text-5xl">🥺❤️</div>
+      <h3 id="cute-popup-title" class="font-cursive text-2xl text-rose-200">Jaldi Utho!</h3>
+      <p id="cute-popup-message" class="text-sm font-bold text-rose-100 leading-relaxed">
+        Jaldi utho! Itna late nahi sote 🥺❤️
+      </p>
+      <button type="button" onclick="closeCutePopup()" class="w-full py-3 rounded-2xl bg-gradient-to-r from-rose-500 to-pink-500 text-white font-extrabold text-sm shadow-lg active:scale-95 transition">
+        Theek Hai Jaan 💕
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 1: FULL-SCREEN RINGTONE ALARM & STAGE FLOWS ==================== -->
+  <div id="modal-ring-alarm" class="hidden fixed inset-0 z-[130] bg-[#210412]/95 backdrop-blur-md flex flex-col justify-between p-5 text-center text-white overflow-y-auto">
+    <div class="pt-3 space-y-1.5">
+      <span id="ring-badge-text" class="inline-block px-3.5 py-1 rounded-full bg-rose-500/30 border border-rose-400/40 text-rose-200 text-[11px] font-extrabold uppercase tracking-wider">
+        🔔 Khayal Ringtone Alarm
+      </span>
+      <p id="ring-owner-label" class="text-xs font-bold text-rose-300">Schedule Alarm</p>
+    </div>
+
+    <div class="space-y-4 my-auto py-2">
+      <div class="w-24 h-24 mx-auto rounded-full bg-gradient-to-tr from-rose-500 via-pink-500 to-amber-400 flex items-center justify-center text-4xl shadow-2xl animate-ring-shake border-4 border-white/30">
+        🔔
+      </div>
+      <div class="space-y-1">
+        <h2 id="ring-stage-title" class="font-cursive text-3xl text-rose-200">Good Morning Jaan! 🌅</h2>
+        <p id="ring-stage-subtitle" class="text-xs sm:text-sm text-rose-100/90 font-medium max-w-xs mx-auto">
+          Apna status chuniye aur pyaari si snap bhejiye!
+        </p>
+      </div>
+
+      <!-- Flow Options Container -->
+      <div id="ring-options-container" class="space-y-2.5 max-w-sm mx-auto w-full pt-1 text-left"></div>
+    </div>
+
+    <div class="pt-2 pb-2 max-w-sm mx-auto w-full">
+      <button type="button" onclick="dismissRingModal()" class="w-full py-2.5 rounded-2xl bg-white/10 hover:bg-white/15 text-rose-200 font-bold text-xs">
+        🔕 Ring Band Karein
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 2: CAMERA SNAP WITH FILTERS & CAPTION ==================== -->
+  <div id="modal-camera" class="hidden fixed inset-0 z-[140] bg-[#16030c] flex flex-col justify-between p-4 text-white overflow-y-auto">
+    <div class="flex items-center justify-between pt-1">
+      <button type="button" onclick="closeCameraModal()" class="px-3.5 py-2 rounded-xl bg-white/15 text-xs font-extrabold">
+        ✕ Close
+      </button>
+      <span id="cam-context-badge" class="px-3 py-1 rounded-full bg-rose-500/30 border border-rose-400/50 text-rose-200 text-[11px] font-extrabold truncate max-w-[180px]">
+        📸 Snap
+      </span>
+      <button type="button" onclick="flipCameraFacing()" class="px-3 py-2 rounded-xl bg-white/15 text-xs font-extrabold">
+        🔄 Flip
+      </button>
+    </div>
+
+    <!-- Prompt Guidance Banner -->
+    <div class="my-2 bg-[#3b0a22] border border-rose-400/40 rounded-2xl p-2.5 text-center">
+      <p id="cam-prompt-text" class="text-xs font-extrabold text-rose-100">
+        📸 Photo click karke bhejiye!
+      </p>
+    </div>
+
+    <!-- Live Video / Photo Preview -->
+    <div class="relative flex-1 min-h-[240px] max-h-[48vh] w-full max-w-sm mx-auto rounded-3xl overflow-hidden bg-neutral-950 border-2 border-rose-400/40 flex items-center justify-center">
+      <video id="cam-video" autoplay playsinline muted class="w-full h-full object-cover filter-none"></video>
+      <img id="cam-preview-img" alt="Captured Snap" class="hidden w-full h-full object-cover filter-none" />
+      <canvas id="cam-canvas" class="hidden"></canvas>
+
+      <!-- Fallback if Camera API unavailable or permission denied -->
+      <div id="cam-fallback-box" class="hidden p-5 text-center space-y-3">
+        <p class="text-3xl">📷</p>
+        <p class="text-xs text-rose-200 font-semibold">Live camera open nahi hua — neeche se photo click ya gallery se chunein:</p>
+        <label class="inline-block px-4 py-2.5 rounded-2xl bg-rose-500 text-white font-extrabold text-xs cursor-pointer shadow-lg">
+          📸 Camera / Photo Chunein
+          <input type="file" accept="image/*" capture="user" onchange="handleImageFileUpload(event)" class="hidden" />
+        </label>
+      </div>
+    </div>
+
+    <!-- Cute Filters + Caption + Shutter/Send -->
+    <div class="pt-2.5 max-w-sm mx-auto w-full space-y-2.5">
+      <div>
+        <p class="text-[10px] font-extrabold uppercase tracking-wider text-rose-300 mb-1">✨ Cute Photo Filter</p>
+        <div id="filter-buttons-row" class="flex gap-1.5 overflow-x-auto pb-1">
+          <button type="button" data-filter="filter-none" onclick="selectCameraFilter('filter-none')" class="filter-chip px-3 py-1.5 rounded-xl bg-rose-500 text-white text-[11px] font-extrabold shrink-0">Natural</button>
+          <button type="button" data-filter="filter-warm" onclick="selectCameraFilter('filter-warm')" class="filter-chip px-3 py-1.5 rounded-xl bg-white/10 text-rose-100 text-[11px] font-extrabold shrink-0">☀️ Warm Glow</button>
+          <button type="button" data-filter="filter-pink" onclick="selectCameraFilter('filter-pink')" class="filter-chip px-3 py-1.5 rounded-xl bg-white/10 text-rose-100 text-[11px] font-extrabold shrink-0">🌸 Soft Pink</button>
+          <button type="button" data-filter="filter-golden" onclick="selectCameraFilter('filter-golden')" class="filter-chip px-3 py-1.5 rounded-xl bg-white/10 text-rose-100 text-[11px] font-extrabold shrink-0">✨ Golden Hour</button>
+          <button type="button" data-filter="filter-vintage" onclick="selectCameraFilter('filter-vintage')" class="filter-chip px-3 py-1.5 rounded-xl bg-white/10 text-rose-100 text-[11px] font-extrabold shrink-0">🎞️ Vintage</button>
+          <button type="button" data-filter="filter-bw" onclick="selectCameraFilter('filter-bw')" class="filter-chip px-3 py-1.5 rounded-xl bg-white/10 text-rose-100 text-[11px] font-extrabold shrink-0">🖤 B&W</button>
+        </div>
+      </div>
+
+      <!-- Caption Input -->
+      <input type="text" id="cam-caption-input" maxlength="85" placeholder="Caption likhein (optional)..."
+        class="w-full px-3.5 py-2.5 rounded-2xl bg-white/10 border border-white/20 text-white placeholder-rose-200/50 text-xs font-semibold focus:outline-none focus:border-rose-400" />
+
+      <!-- Shutter Controls -->
+      <div id="cam-shutter-bar" class="flex items-center justify-center gap-5 pb-1">
+        <label class="px-3.5 py-2.5 rounded-2xl bg-white/15 text-xs font-extrabold cursor-pointer">
+          🖼️ Upload
+          <input type="file" accept="image/*" onchange="handleImageFileUpload(event)" class="hidden" />
+        </label>
+        <button type="button" onclick="captureSnapPhoto()" class="w-16 h-16 rounded-full bg-white p-1.5 shadow-xl active:scale-90 transition">
+          <div class="w-full h-full rounded-full bg-gradient-to-tr from-rose-500 to-pink-500 border-2 border-rose-950"></div>
+        </button>
+        <div class="w-16"></div>
+      </div>
+
+      <!-- Post-Capture Controls -->
+      <div id="cam-send-bar" class="hidden grid grid-cols-2 gap-3 pb-1">
+        <button type="button" onclick="retakeSnapPhoto()" class="py-3 rounded-2xl bg-white/15 text-white font-extrabold text-xs sm:text-sm active:scale-95 transition">
+          🔄 Retake
+        </button>
+        <button type="button" onclick="publishCapturedSnap()" class="py-3 rounded-2xl bg-gradient-to-r from-rose-500 to-pink-600 text-white font-extrabold text-xs sm:text-sm shadow-lg active:scale-95 transition">
+          💌 Send Snap
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SCREEN 1: ONE-TIME LOGIN ==================== -->
+  <section id="screen-login" class="max-w-md mx-auto px-4 py-6 min-h-screen flex flex-col justify-center space-y-4">
+    <div class="text-center space-y-1.5">
+      <div class="w-20 h-20 mx-auto rounded-3xl plum-header flex items-center justify-center text-4xl shadow-xl border-2 border-rose-300/40">
+        💕
+      </div>
+      <h1 class="font-cursive text-4xl text-[#3b0a22]">Khayal</h1>
+      <p class="text-xs sm:text-sm font-bold text-rose-800">
+        Couple Care & Snap App ✨
+      </p>
+    </div>
+
+    <div class="care-card rounded-2xl p-3 flex items-start gap-2.5 border-l-4 border-l-rose-500">
+      <span class="text-lg shrink-0">📲</span>
+      <p class="text-[11px] leading-snug text-rose-950">
+        <b>One-Time Login:</b> Ek baar naam aur 4-digit Couple Code daal kar login karein — <code>localStorage</code> mein save ho jayega. Browser menu se <b>"Add to Home Screen"</b> karke app ki tarah use karein!
+      </p>
+    </div>
+
+    <div class="care-card rounded-3xl p-5 space-y-3.5">
+      <div class="grid grid-cols-2 gap-2.5">
+        <div>
+          <label class="block text-[10px] font-extrabold uppercase tracking-wider text-rose-800 mb-1">Mera Naam</label>
+          <input type="text" id="login-my-name" maxlength="16" placeholder="Jaise: Aarav"
+            class="w-full px-3 py-2.5 rounded-xl bg-rose-50 border border-rose-300 text-rose-950 font-bold text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-rose-500" />
+        </div>
+        <div>
+          <label class="block text-[10px] font-extrabold uppercase tracking-wider text-rose-800 mb-1">Partner Ka Naam</label>
+          <input type="text" id="login-partner-name" maxlength="16" placeholder="Jaise: Ananya"
+            class="w-full px-3 py-2.5 rounded-xl bg-rose-50 border border-rose-300 text-rose-950 font-bold text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-rose-500" />
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-[10px] font-extrabold uppercase tracking-wider text-rose-800 mb-1">4-Digit Couple Code</label>
+        <div class="flex gap-2">
+          <input type="text" id="login-couple-code" maxlength="4" inputmode="numeric" placeholder="1432"
+            class="flex-1 px-4 py-3 rounded-xl bg-rose-50 border border-rose-300 text-center font-black tracking-[0.35em] text-lg text-rose-950 focus:outline-none focus:ring-2 focus:ring-rose-500" />
+          <button type="button" onclick="generateRandomCoupleCode()"
+            class="px-3.5 py-2 rounded-xl bg-rose-100 text-rose-900 font-extrabold text-xs shrink-0 active:scale-95 transition">
+            🎲 Code
+          </button>
+        </div>
+      </div>
+
+      <button type="button" onclick="handleOneTimeLogin()"
+        class="w-full py-3.5 rounded-2xl plum-header text-white font-extrabold text-sm shadow-lg hover:brightness-110 active:scale-[0.98] transition">
+        🚀 Login & App Kholein
+      </button>
+    </div>
+  </section>
+
+  <!-- ==================== SCREEN 2: MAIN PWA APP ==================== -->
+  <main id="screen-app" class="hidden max-w-md mx-auto">
+
+    <!-- Top Header -->
+    <header class="plum-header px-4 pt-4 pb-5 rounded-b-3xl shadow-xl space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <h1 class="font-cursive text-2xl text-rose-200">Khayal</h1>
+            <span id="hdr-couple-title" class="text-[11px] bg-rose-500/30 border border-rose-300/30 px-2.5 py-0.5 rounded-full font-extrabold text-rose-100">
+              Aarav & Ananya
+            </span>
+          </div>
+          <p id="hdr-clock-status" class="text-[11px] font-bold text-rose-300 mt-0.5">
+            --:-- -- • Code: ----
+          </p>
+        </div>
+
+        <button type="button" onclick="shareInviteLinkAndCode()"
+          class="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 border border-rose-300/30 text-[11px] font-extrabold text-rose-100 flex items-center gap-1 active:scale-95 transition shrink-0">
+          <span>Code <strong id="hdr-code-badge">----</strong></span>
+          <span>📤</span>
+        </button>
+      </div>
+
+      <!-- Prominent Random Snap Button -->
+      <button type="button" onclick="openRandomAnytimeSnap()"
+        class="w-full py-3 px-4 rounded-2xl bg-gradient-to-r from-amber-400 via-yellow-300 to-rose-400 text-gray-950 font-black text-xs sm:text-sm shadow-lg flex items-center justify-center gap-2 active:scale-[0.98] transition">
+        <span class="text-base">📸</span>
+        <span>Random Snap — Bahar Ka Khana, Cold Drink Ya Kuch Bhi</span>
+      </button>
+    </header>
+
+    <!-- ==================== TAB 1: TODAY (COUNTDOWNS & NEXT SLOT) ==================== -->
+    <section id="tab-today" class="px-4 pt-4 space-y-4">
+
+      <!-- Active 15:00 / 20:00 Countdown Banner -->
+      <div id="active-extra-countdown-box" class="hidden plum-card rounded-3xl p-4 space-y-2.5 border-2 border-amber-400 animate-pop-in">
+        <div class="flex items-center justify-between">
+          <span class="px-2.5 py-0.5 rounded-full bg-amber-400/20 text-amber-300 text-[10px] font-extrabold uppercase">
+            ⏳ Active Reminder Countdown
+          </span>
+          <span id="extra-timer-clock" class="text-xl font-black text-amber-300 font-mono">15:00</span>
+        </div>
+        <p id="extra-timer-reason" class="text-xs font-bold text-rose-100">
+          Countdown chal raha hai...
+        </p>
+        <div id="extra-timer-quick-actions" class="flex flex-wrap gap-2 pt-1"></div>
+      </div>
+
+      <!-- Switch between Mera Schedule & Unka Schedule -->
+      <div class="care-card rounded-2xl p-1.5 grid grid-cols-2 gap-1.5">
+        <button type="button" id="view-sched-mine" onclick="setScheduleViewOwner('mine')"
+          class="py-2 px-3 rounded-xl bg-rose-600 text-white font-extrabold text-xs transition">
+          🕒 Mera Schedule
+        </button>
+        <button type="button" id="view-sched-partner" onclick="setScheduleViewOwner('partner')"
+          class="py-2 px-3 rounded-xl bg-rose-50 text-rose-900 font-extrabold text-xs transition">
+          💕 Unka Schedule
+        </button>
+      </div>
+
+      <!-- Next Scheduled Slot Spotlight + Live HH:MM:SS Countdown -->
+      <div id="next-slot-spotlight" class="plum-card rounded-3xl p-4 space-y-2">
+        <!-- Populated dynamically -->
+      </div>
+
+      <!-- All Routine Slots with Live HH:MM:SS Countdowns -->
+      <div id="routine-countdown-cards" class="space-y-3"></div>
+    </section>
+
+    <!-- ==================== TAB 2: EDITABLE SCHEDULES & CUSTOM OPTIONS ==================== -->
+    <section id="tab-schedule" class="hidden px-4 pt-4 space-y-4">
+      <div class="care-card rounded-3xl p-4 space-y-3">
+        <h2 class="text-sm font-black text-rose-950">⏰ Naya Schedule Slot Add Karein</h2>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-[10px] font-extrabold text-rose-800 mb-1">Schedule Type</label>
+            <select id="new-sch-owner" class="w-full px-2.5 py-2.5 rounded-xl bg-rose-50 border border-rose-300 text-rose-950 font-extrabold text-xs">
+              <option value="mine">Mera Schedule</option>
+              <option value="partner">Unka Schedule</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[10px] font-extrabold text-rose-800 mb-1">Time</label>
+            <input type="time" id="new-sch-time" value="11:30"
+              class="w-full px-2.5 py-2 rounded-xl bg-rose-50 border border-rose-300 text-rose-950 font-extrabold text-xs" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-4 gap-2">
+          <div>
+            <label class="block text-[10px] font-extrabold text-rose-800 mb-1">Emoji</label>
+            <input type="text" id="new-sch-emoji" maxlength="4" value="🥤"
+              class="w-full px-2 py-2.5 rounded-xl bg-rose-50 border border-rose-300 text-center font-bold text-sm" />
+          </div>
+          <div class="col-span-3">
+            <label class="block text-[10px] font-extrabold text-rose-800 mb-1">Slot Name</label>
+            <input type="text" id="new-sch-label" maxlength="32" placeholder="Jaise: Cold Drink / Evening Walk"
+              class="w-full px-3 py-2.5 rounded-xl bg-rose-50 border border-rose-300 text-rose-950 font-bold text-xs" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-[10px] font-extrabold text-rose-800 mb-1">Flow</label>
+          <select id="new-sch-flow" class="w-full px-3 py-2.5 rounded-xl bg-rose-50 border border-rose-300 text-rose-950 font-extrabold text-xs">
+            <option value="meal">🍛 Khana / Meal Flow (Kha liya / Khane ja rahe / Abhi nahi + 15m)</option>
+            <option value="morning">🌅 Good Morning Flow (Pehle utha / Abhi utha / So raha + 20m)</option>
+            <option value="chai">☕ Evening Chai Flow (Pi li / Ban rahi + 15m / Abhi nahi + 15m / Aaj nahi)</option>
+            <option value="custom">✨ Custom Slot Flow</option>
+          </select>
+        </div>
+
+        <button type="button" onclick="createCustomScheduleSlot()"
+          class="w-full py-3 rounded-2xl plum-header text-white font-extrabold text-xs sm:text-sm shadow-md active:scale-95 transition">
+          + Slot Add Karein
+        </button>
+      </div>
+
+      <!-- Editable Mera Schedule & Unka Schedule Slots + Custom Options -->
+      <div id="manage-slots-list" class="space-y-3"></div>
+    </section>
+
+    <!-- ==================== TAB 3: TIMESTAMPED ACTIVITY HISTORY LOG ==================== -->
+    <section id="tab-history" class="hidden px-4 pt-4 space-y-3.5">
+      <div class="care-card rounded-3xl p-4 space-y-2.5">
+        <h2 class="text-sm font-black text-rose-950">📖 Activity & Snap History Log</h2>
+        <div class="grid grid-cols-2 gap-2">
+          <select id="filter-log-person" onchange="renderHistoryLogs()"
+            class="px-3 py-2 rounded-xl bg-rose-50 border border-rose-300 text-rose-950 font-extrabold text-xs">
+            <option value="all">Sabhi Logs</option>
+            <option value="mine">Mera Log</option>
+            <option value="partner">Partner Ka Log</option>
+          </select>
+          <select id="filter-log-stage" onchange="renderHistoryLogs()"
+            class="px-3 py-2 rounded-xl bg-rose-50 border border-rose-300 text-rose-950 font-extrabold text-xs">
+            <option value="all">Sabhi Stages</option>
+            <option value="Good Morning">🌅 Good Morning</option>
+            <option value="Lunch">🍛 Lunch</option>
+            <option value="Chai">☕ Chai</option>
+            <option value="Dinner">🌙 Dinner</option>
+            <option value="Random Snap">📸 Random Snap</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="history-logs-list" class="space-y-3"></div>
+    </section>
+
+    <!-- ==================== TAB 4: PWA & SESSION SETTINGS ==================== -->
+    <section id="tab-settings" class="hidden px-4 pt-4 space-y-4">
+      <div class="care-card rounded-3xl p-4 space-y-3">
+        <h2 class="text-sm font-black text-rose-950">📲 App Install & Couple Profile</h2>
+        <div class="bg-rose-50 rounded-2xl p-3 border border-rose-200 text-xs space-y-1">
+          <p class="font-extrabold text-rose-950">Mera Naam: <span id="set-my-name" class="text-rose-700">-</span></p>
+          <p class="font-extrabold text-rose-950">Partner: <span id="set-partner-name" class="text-rose-700">-</span></p>
+          <p class="font-extrabold text-rose-950">4-Digit Code: <span id="set-room-code" class="text-rose-700 font-black">----</span></p>
+          <p id="set-pwa-status" class="font-bold text-rose-800 pt-1">PWA Status: Ready for Add to Home Screen</p>
+        </div>
+
+        <button type="button" id="btn-install-pwa" onclick="triggerPwaInstallPrompt()"
+          class="w-full py-3 rounded-2xl plum-header text-white font-extrabold text-xs shadow active:scale-95 transition">
+          📲 Phone Home Screen Mein Add / Install Karein
+        </button>
+
+        <button type="button" onclick="shareInviteLinkAndCode()"
+          class="w-full py-3 rounded-2xl bg-rose-600 text-white font-extrabold text-xs shadow active:scale-95 transition">
+          📤 Partner Ko Link & Code Share Karein
+        </button>
+
+        <button type="button" onclick="logoutAndClearSession()"
+          class="w-full py-3 rounded-2xl bg-rose-100 hover:bg-rose-200 text-rose-900 font-extrabold text-xs active:scale-95 transition">
+          🔁 Switch Code / Logout
+        </button>
+      </div>
+    </section>
+
+    <!-- Bottom Navigation -->
+    <nav class="fixed bottom-0 left-0 right-0 z-[90] bg-white/95 backdrop-blur-md border-t border-rose-200 px-2 py-2 shadow-2xl">
+      <div class="max-w-md mx-auto grid grid-cols-4 gap-1.5">
+        <button type="button" onclick="switchMainTab('today')" id="nav-today"
+          class="py-2 rounded-2xl bg-rose-600 text-white font-extrabold text-[11px] flex flex-col items-center justify-center gap-0.5 shadow transition">
+          <span>⏳</span>
+          <span>Today</span>
+        </button>
+        <button type="button" onclick="switchMainTab('schedule')" id="nav-schedule"
+          class="py-2 rounded-2xl bg-rose-50 text-rose-900 font-extrabold text-[11px] flex flex-col items-center justify-center gap-0.5 transition">
+          <span>⏰</span>
+          <span>Schedule</span>
+        </button>
+        <button type="button" onclick="switchMainTab('history')" id="nav-history"
+          class="py-2 rounded-2xl bg-rose-50 text-rose-900 font-extrabold text-[11px] flex flex-col items-center justify-center gap-0.5 transition">
+          <span>📖</span>
+          <span>History</span>
+        </button>
+        <button type="button" onclick="switchMainTab('settings')" id="nav-settings"
+          class="py-2 rounded-2xl bg-rose-50 text-rose-900 font-extrabold text-[11px] flex flex-col items-center justify-center gap-0.5 transition">
+          <span>📲</span>
+          <span>App</span>
+        </button>
+      </div>
+    </nav>
+  </main>
+
+  <script>
+    // ==================== PWA MANIFEST & SERVICE WORKER VIA BLOB URL ====================
+    function registerBlobPwa() {
+      try {
+        const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="44" fill="#3b0a22"/><text x="96" y="122" font-size="96" text-anchor="middle">💕</text></svg>`;
+        const iconUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgIcon);
+
+        const manifestObj = {
+          name: "Khayal — Couple Care & Snap App",
+          short_name: "Khayal",
+          description: "Couple care ringtone alarms, live countdowns, snaps & history log",
+          start_url: "./",
+          display: "standalone",
+          background_color: "#fff5f7",
+          theme_color: "#3b0a22",
+          icons: [
+            { src: iconUrl, sizes: "192x192", type: "image/svg+xml", purpose: "any maskable" },
+            { src: iconUrl, sizes: "512x512", type: "image/svg+xml", purpose: "any maskable" }
+          ]
+        };
+
+        const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
+        const manifestBlobUrl = URL.createObjectURL(manifestBlob);
+        const manifestLink = document.getElementById('pwa-manifest-link');
+        if (manifestLink) manifestLink.setAttribute('href', manifestBlobUrl);
+
+        if ('serviceWorker' in navigator) {
+          const swCode = `
+            const CACHE_NAME = 'khayal-pwa-v1';
+            self.addEventListener('install', (event) => {
+              self.skipWaiting();
+              event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(['./'])));
+            });
+            self.addEventListener('activate', (event) => {
+              event.waitUntil(self.clients.claim());
+            });
+            self.addEventListener('fetch', (event) => {
+              if (event.request.method !== 'GET') return;
+              event.respondWith(
+                fetch(event.request).catch(() => caches.match(event.request))
+              );
+            });
+          `;
+          const swBlob = new Blob([swCode], { type: 'application/javascript' });
+          const swBlobUrl = URL.createObjectURL(swBlob);
+          navigator.serviceWorker.register(swBlobUrl).then(() => {
+            const statusEl = document.getElementById('set-pwa-status');
+            if (statusEl) statusEl.textContent = "PWA Status: Service Worker Active (Add to Home Screen Ready)";
+          }).catch((err) => {
+            console.warn("SW registration skipped:", err);
+          });
+        }
+      } catch (err) {
+        console.warn("PWA setup error:", err);
+      }
+    }
+
+    let deferredInstallPrompt = null;
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      const statusEl = document.getElementById('set-pwa-status');
+      if (statusEl) statusEl.textContent = "PWA Status: Ready to Install on Home Screen!";
+    });
+
+    window.triggerPwaInstallPrompt = async function () {
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        await deferredInstallPrompt.userChoice;
+        deferredInstallPrompt = null;
+      } else {
+        showToast("📲", "Browser menu (⋮ ya Share) se 'Add to Home Screen' chunein!");
+      }
+    };
+
+    // ==================== STATE & LOCALSTORAGE PERSISTENCE ====================
+    const SESSION_KEY = 'khayal_one_time_login_v1';
+    const ROOM_KEY_PREFIX = 'khayal_couple_room_v1_';
+
+    // ==================== CAPACITOR NATIVE NOTIFICATION & POPUP BRIDGE ====================
+    function getCapacitorLocalNotifications() {
+      return window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications
+        ? window.Capacitor.Plugins.LocalNotifications
+        : null;
+    }
+
+    async function initCapacitorNativeBridge() {
+      const LN = getCapacitorLocalNotifications();
+      if (!LN) return;
+      try {
+        await LN.requestPermissions();
+        if (typeof LN.createChannel === 'function') {
+          await LN.createChannel({
+            id: 'khayal_care_alerts',
+            name: 'Khayal Care Alarms & Popups',
+            description: 'Scheduled care reminders and countdown alerts',
+            importance: 5,
+            visibility: 1,
+            vibration: true
+          });
+        }
+        LN.addListener('localNotificationActionPerformed', (event) => {
+          const extra = event && event.notification && event.notification.extra ? event.notification.extra : {};
+          if (extra.slotId && extra.ownerKey && typeof ringSlotManually === 'function') {
+            ringSlotManually(extra.slotId, extra.ownerKey);
+          } else if (extra.followUpFlowType && typeof openFollowUpAlarmModal === 'function') {
+            openFollowUpAlarmModal(extra.followUpFlowType, extra.reason || 'Reminder Alarm');
+          } else if (typeof showToast === 'function') {
+            showToast('🔔', (event.notification && event.notification.title) || 'Khayal Reminder');
+          }
+        });
+      } catch (err) {
+        console.warn('Capacitor LocalNotifications init error:', err);
+      }
+    }
+
+    function computeNextTriggerDate(hhmm) {
+      const [hStr, mStr] = (hhmm || '09:00').split(':');
+      const targetH = parseInt(hStr, 10) || 0;
+      const targetM = parseInt(mStr, 10) || 0;
+      const now = new Date();
+      const target = new Date(now);
+      target.setHours(targetH, targetM, 0, 0);
+      if (target.getTime() <= now.getTime()) {
+        target.setDate(target.getDate() + 1);
+      }
+      return target;
+    }
+
+    async function syncAllNativeSchedules() {
+      const LN = getCapacitorLocalNotifications();
+      if (!LN) return;
+      try {
+        const pending = await LN.getPending();
+        if (pending && Array.isArray(pending.notifications) && pending.notifications.length > 0) {
+          await LN.cancel({ notifications: pending.notifications.map(n => ({ id: n.id })) });
+        }
+
+        const notifications = [];
+        let idCounter = 1001;
+
+        ['mine', 'partner'].forEach((ownerKey) => {
+          const slots = (roomState.schedules && roomState.schedules[ownerKey]) || [];
+          const personName = ownerKey === 'mine' ? loginData.myName : loginData.partnerName;
+          slots.forEach((slot) => {
+            if (!slot.enabled) return;
+            const triggerAt = computeNextTriggerDate(slot.time);
+            notifications.push({
+              id: idCounter++,
+              title: `${slot.emoji || '🔔'} ${slot.label} (${personName || 'Khayal'})`,
+              body: `Tap karke apna status chunein aur snap bhejein 💕`,
+              schedule: { at: triggerAt, allowWhileIdle: true },
+              channelId: 'khayal_care_alerts',
+              smallIcon: 'ic_stat_icon_config_sample',
+              extra: { slotId: slot.id, ownerKey: ownerKey }
+            });
+          });
+        });
+
+        if (roomState.extraTimer && roomState.extraTimer.endTs && roomState.extraTimer.endTs > Date.now()) {
+          notifications.push({
+            id: 9999,
+            title: '⏳ Khayal Follow-Up Reminder!',
+            body: roomState.extraTimer.reason || 'Timer khatam ho gaya! Tap karke update dein 💕',
+            schedule: { at: new Date(roomState.extraTimer.endTs), allowWhileIdle: true },
+            channelId: 'khayal_care_alerts',
+            smallIcon: 'ic_stat_icon_config_sample',
+            extra: {
+              followUpFlowType: roomState.extraTimer.flowType || 'meal',
+              reason: roomState.extraTimer.reason || ''
+            }
+          });
+        }
+
+        if (notifications.length > 0) {
+          await LN.schedule({ notifications });
+        }
+      } catch (err) {
+        console.warn('Capacitor schedule sync error:', err);
+      }
+    }
+
+
+    let activeScheduleViewOwner = 'mine'; // 'mine' or 'partner'
+    let lastAlarmMinuteStamp = '';
+    let masterTickInterval = null;
+
+    // Web Audio Ringtone state
+    let audioCtx = null;
+    let ringtoneInterval = null;
+
+    // Camera state
+    let camStream = null;
+    let camFacing = 'user';
+    let camFilterClass = 'filter-none';
+    let capturedSnapDataUrl = null;
+    let pendingSnapMeta = {
+      stage: 'Random Snap',
+      statusBadge: '📸 Random Snap',
+      prompt: '📸 Photo click karke bhejiye!',
+      followUpMinutes: 0,
+      followUpReason: '',
+      followUpFlowType: 'meal'
+    };
+
+    function buildDefaultSchedules() {
+      const defaults = [
+        { id: 'morning', time: '09:00', emoji: '🌅', label: 'Good Morning', flow: 'morning', enabled: true, customOptions: [] },
+        { id: 'lunch', time: '13:30', emoji: '🍛', label: 'Lunch', flow: 'meal', enabled: true, customOptions: [] },
+        { id: 'chai', time: '17:30', emoji: '☕', label: 'Evening Chai', flow: 'chai', enabled: true, customOptions: [] },
+        { id: 'dinner', time: '21:30', emoji: '🌙', label: 'Dinner', flow: 'meal', enabled: true, customOptions: [] }
+      ];
+      return {
+        mine: defaults.map(d => ({ ...d, id: 'mine_' + d.id, customOptions: [] })),
+        partner: defaults.map(d => ({ ...d, id: 'partner_' + d.id, customOptions: [] }))
+      };
+    }
+
+    let loginData = {
+      myName: '',
+      partnerName: '',
+      coupleCode: ''
+    };
+
+    let roomState = {
+      coupleCode: '',
+      schedules: buildDefaultSchedules(),
+      extraTimer: null, // { endTs, reason, flowType }
+      logs: []
+    };
+
+    let broadcastCh = null;
+
+    function connectBroadcastChannel(code) {
+      if (broadcastCh) broadcastCh.close();
+      if ('BroadcastChannel' in window) {
+        broadcastCh = new BroadcastChannel('khayal_room_bus_' + code);
+        broadcastCh.onmessage = (ev) => {
+          if (ev.data && ev.data.roomState) {
+            roomState = ev.data.roomState;
+            localStorage.setItem(ROOM_KEY_PREFIX + code, JSON.stringify(roomState));
+            renderFullApp();
+          }
+        };
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      registerBlobPwa();
+      initCapacitorNativeBridge();
+
+      const params = new URLSearchParams(window.location.search);
+      const codeFromUrl = params.get('code');
+
+      const savedLoginRaw = localStorage.getItem(SESSION_KEY);
+      if (savedLoginRaw) {
+        try {
+          const parsed = JSON.parse(savedLoginRaw);
+          if (parsed && parsed.myName && parsed.partnerName && /^\d{4}$/.test(parsed.coupleCode)) {
+            loginData = parsed;
+            if (codeFromUrl && /^\d{4}$/.test(codeFromUrl)) {
+              loginData.coupleCode = codeFromUrl;
+              localStorage.setItem(SESSION_KEY, JSON.stringify(loginData));
+            }
+            enterAppSession(loginData.coupleCode);
+            startMasterClockAndTimers();
+            return;
+          }
+        } catch (err) {
+          console.error("Failed reading saved session:", err);
+        }
+      }
+
+      if (codeFromUrl && /^\d{4}$/.test(codeFromUrl)) {
+        document.getElementById('login-couple-code').value = codeFromUrl;
+        showToast("💌", `Code ${codeFromUrl} ready! Naam daal kar login karein`);
+      }
+
+      startMasterClockAndTimers();
+    });
+
+    window.generateRandomCoupleCode = function () {
+      const code = String(Math.floor(1000 + Math.random() * 9000));
+      document.getElementById('login-couple-code').value = code;
+    };
+
+    window.handleOneTimeLogin = function () {
+      unlockAudioContext();
+      const myName = document.getElementById('login-my-name').value.trim();
+      const partnerName = document.getElementById('login-partner-name').value.trim();
+      const coupleCode = document.getElementById('login-couple-code').value.trim();
+
+      if (!myName || !partnerName) {
+        showToast("💕", "Apna aur partner ka naam likhein!");
+        return;
+      }
+      if (!/^\d{4}$/.test(coupleCode)) {
+        showToast("⚠️", "4-digit numeric Couple Code daalein (e.g. 1432)!");
+        return;
+      }
+
+      loginData = { myName, partnerName, coupleCode };
+      localStorage.setItem(SESSION_KEY, JSON.stringify(loginData));
+      enterAppSession(coupleCode);
+      showToast("🎉", `Welcome ${myName}! Code ${coupleCode} save ho gaya`);
+    };
+
+    function enterAppSession(code) {
+      const savedRoomRaw = localStorage.getItem(ROOM_KEY_PREFIX + code);
+      if (savedRoomRaw) {
+        try {
+          const parsedRoom = JSON.parse(savedRoomRaw);
+          roomState = {
+            coupleCode: code,
+            schedules: parsedRoom.schedules || buildDefaultSchedules(),
+            extraTimer: parsedRoom.extraTimer || null,
+            logs: Array.isArray(parsedRoom.logs) ? parsedRoom.logs : []
+          };
+        } catch (e) {
+          roomState = { coupleCode: code, schedules: buildDefaultSchedules(), extraTimer: null, logs: [] };
+        }
+      } else {
+        roomState = { coupleCode: code, schedules: buildDefaultSchedules(), extraTimer: null, logs: [] };
+      }
+
+      saveRoomState();
+      connectBroadcastChannel(code);
+
+      document.getElementById('screen-login').classList.add('hidden');
+      document.getElementById('screen-app').classList.remove('hidden');
+      renderFullApp();
+    }
+
+    function saveRoomState() {
+      if (!loginData.coupleCode) return;
+      roomState.coupleCode = loginData.coupleCode;
+      localStorage.setItem(ROOM_KEY_PREFIX + loginData.coupleCode, JSON.stringify(roomState));
+      syncAllNativeSchedules();
+      if (broadcastCh) {
+        broadcastCh.postMessage({ roomState });
+      }
+    }
+
+    window.shareInviteLinkAndCode = function () {
+      const url = new URL(window.location.href);
+      url.searchParams.set('code', loginData.coupleCode);
+      const msg = `Hey ${loginData.partnerName}! 💕 Humara "Khayal" Couple Care App open karo aur 4-digit Couple Code *${loginData.coupleCode}* daalo: ${url.toString()}`;
+
+      const ta = document.createElement('textarea');
+      ta.value = msg;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+
+      if (navigator.share) {
+        navigator.share({ title: 'Khayal Couple Care App', text: msg, url: url.toString() }).catch(() => {});
+      } else {
+        showToast("📋", `Code (${loginData.coupleCode}) & Link copy ho gaya!`);
+      }
+    };
+
+    window.logoutAndClearSession = function () {
+      stopRingtoneAlarm();
+      localStorage.removeItem(SESSION_KEY);
+      loginData = { myName: '', partnerName: '', coupleCode: '' };
+      document.getElementById('screen-app').classList.add('hidden');
+      document.getElementById('screen-login').classList.remove('hidden');
+      showToast("🔁", "Logged out! Dubara login karein");
+    };
+
+    // ==================== WEB AUDIO API RINGTONE ALARM ====================
+    function unlockAudioContext() {
+      if (!audioCtx) {
+        const Ctor = window.AudioContext || window.webkitAudioContext;
+        if (Ctor) audioCtx = new Ctor();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+    }
+
+    function playRingPattern() {
+      unlockAudioContext();
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      const notes = [587.33, 783.99, 987.77, 1174.66, 987.77, 1174.66];
+      notes.forEach((freq, idx) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, now + idx * 0.13);
+        gain.gain.setValueAtTime(0.22, now + idx * 0.13);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.13 + 0.32);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now + idx * 0.13);
+        osc.stop(now + idx * 0.13 + 0.34);
+      });
+      if (navigator.vibrate) {
+        navigator.vibrate([220, 100, 220, 100, 320]);
+      }
+    }
+
+    function startRingtoneAlarm() {
+      stopRingtoneAlarm();
+      playRingPattern();
+      ringtoneInterval = setInterval(playRingPattern, 2400);
+    }
+
+    function stopRingtoneAlarm() {
+      if (ringtoneInterval) {
+        clearInterval(ringtoneInterval);
+        ringtoneInterval = null;
+      }
+      if (navigator.vibrate) navigator.vibrate(0);
+    }
+
+    // ==================== LIVE HH:MM:SS COUNTDOWNS & TIMERS ====================
+    function startMasterClockAndTimers() {
+      if (masterTickInterval) clearInterval(masterTickInterval);
+      tickClockAndCountdowns();
+      masterTickInterval = setInterval(tickClockAndCountdowns, 1000);
+    }
+
+    function getRemainingHMS(hhmm) {
+      const [hStr, mStr] = (hhmm || '09:00').split(':');
+      const targetH = parseInt(hStr, 10) || 0;
+      const targetM = parseInt(mStr, 10) || 0;
+
+      const now = new Date();
+      const target = new Date(now);
+      target.setHours(targetH, targetM, 0, 0);
+      if (target.getTime() <= now.getTime()) {
+        target.setDate(target.getDate() + 1);
+      }
+
+      const diffSec = Math.max(0, Math.floor((target.getTime() - now.getTime()) / 1000));
+      const hh = String(Math.floor(diffSec / 3600)).padStart(2, '0');
+      const mm = String(Math.floor((diffSec % 3600) / 60)).padStart(2, '0');
+      const ss = String(diffSec % 60).padStart(2, '0');
+      return { text: `${hh}:${mm}:${ss}`, seconds: diffSec };
+    }
+
+    function findNextSlotForOwner(ownerKey) {
+      const slots = (roomState.schedules?.[ownerKey] || []).filter(s => s.enabled);
+      if (slots.length === 0) return null;
+      let bestSlot = slots[0];
+      let bestSec = getRemainingHMS(slots[0].time).seconds;
+      for (const s of slots) {
+        const rem = getRemainingHMS(s.time).seconds;
+        if (rem < bestSec) {
+          bestSec = rem;
+          bestSlot = s;
+        }
+      }
+      return bestSlot;
+    }
+
+    function tickClockAndCountdowns() {
+      const now = new Date();
+      const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      const hdrClock = document.getElementById('hdr-clock-status');
+      if (hdrClock && loginData.coupleCode) {
+        hdrClock.textContent = `${timeStr} • Code: ${loginData.coupleCode}`;
+      }
+
+      document.querySelectorAll('[data-live-hhmm]').forEach(el => {
+        const hhmm = el.getAttribute('data-live-hhmm');
+        el.textContent = getRemainingHMS(hhmm).text;
+      });
+
+      const nextSlot = findNextSlotForOwner(activeScheduleViewOwner);
+      const nextEl = document.getElementById('next-slot-live-timer');
+      if (nextEl && nextSlot) {
+        nextEl.textContent = getRemainingHMS(nextSlot.time).text;
+      }
+
+      // Auto-trigger scheduled slot alarm at :00 seconds
+      if (loginData.coupleCode) {
+        const hh = String(now.getHours()).padStart(2, '0');
+        const mm = String(now.getMinutes()).padStart(2, '0');
+        const ss = String(now.getSeconds()).padStart(2, '0');
+        const stamp = `${hh}:${mm}`;
+        if (ss === '00' && lastAlarmMinuteStamp !== stamp) {
+          const all = [
+            ...(roomState.schedules?.mine || []).map(s => ({ ...s, ownerKey: 'mine' })),
+            ...(roomState.schedules?.partner || []).map(s => ({ ...s, ownerKey: 'partner' }))
+          ];
+          const match = all.find(s => s.enabled && s.time === stamp);
+          if (match) {
+            lastAlarmMinuteStamp = stamp;
+            openSlotRingModal(match, match.ownerKey);
+          }
+        }
+      }
+
+      updateExtraCountdownTimer();
+    }
+
+    function startCountdownMinutes(minutes, reasonText, flowType) {
+      roomState.extraTimer = {
+        endTs: Date.now() + minutes * 60 * 1000,
+        reason: reasonText,
+        flowType
+      };
+      saveRoomState();
+      switchMainTab('today');
+      renderFullApp();
+    }
+
+    function updateExtraCountdownTimer() {
+      const box = document.getElementById('active-extra-countdown-box');
+      if (!box) return;
+      const et = roomState.extraTimer;
+      if (!et || !et.endTs) {
+        box.classList.add('hidden');
+        return;
+      }
+
+      const remMs = et.endTs - Date.now();
+      if (remMs <= 0) {
+        const flowType = et.flowType || 'meal';
+        const reason = et.reason || 'Timer khatam ho gaya!';
+        roomState.extraTimer = null;
+        saveRoomState();
+        box.classList.add('hidden');
+        openFollowUpAlarmModal(flowType, reason);
+        return;
+      }
+
+      box.classList.remove('hidden');
+      const totalSec = Math.ceil(remMs / 1000);
+      const mm = String(Math.floor(totalSec / 60)).padStart(2, '0');
+      const ss = String(totalSec % 60).padStart(2, '0');
+      document.getElementById('extra-timer-clock').textContent = `${mm}:${ss}`;
+      document.getElementById('extra-timer-reason').textContent = et.reason;
+
+      const actionsEl = document.getElementById('extra-timer-quick-actions');
+      if (et.flowType === 'chai') {
+        actionsEl.innerHTML = `
+          <button type="button" onclick="launchSnapModal('Chai', '☕ Chai Pi Li (Cup / 👍 Snap)', '☕ Haath mein cup ya 👍 Thumbs Up karke photo bhejiye!', 0)"
+            class="px-3 py-2 rounded-xl bg-amber-400 text-gray-950 font-extrabold text-[11px] active:scale-95 transition">
+            ☕ Pi Li Chai (Cup / 👍 Snap)
+          </button>
+        `;
+      } else if (et.flowType === 'morning') {
+        actionsEl.innerHTML = `
+          <button type="button" onclick="launchSnapModal('Good Morning', '🌅 Abhi Uth Gaye!', '🌅 Good Morning snap click karke send karein!', 0)"
+            class="px-3 py-2 rounded-xl bg-amber-400 text-gray-950 font-extrabold text-[11px] active:scale-95 transition">
+            🌅 Abhi Uth Gaye (Snap)
+          </button>
+        `;
+      } else {
+        actionsEl.innerHTML = `
+          <button type="button" onclick="launchSnapModal('Lunch', '🍲 Ho Gaya Khana', '🍲 Khane ki plate ya 👍 Thumbs Up photo bhejiye!', 0)"
+            class="px-3 py-2 rounded-xl bg-emerald-500 text-gray-950 font-extrabold text-[11px] active:scale-95 transition">
+            🍲 Ho Gaya Khana (Photo)
+          </button>
+        `;
+      }
+    }
+
+    // ==================== RING ALARM MODAL & EXACT FLOWS ====================
+    window.ringSlotManually = function (slotId, ownerKey) {
+      unlockAudioContext();
+      const slot = (roomState.schedules?.[ownerKey] || []).find(s => s.id === slotId);
+      if (slot) openSlotRingModal(slot, ownerKey);
+    };
+
+    function openSlotRingModal(slot, ownerKey) {
+      const ownerLabel = ownerKey === 'mine' ? `${loginData.myName} (Mera Schedule)` : `${loginData.partnerName} (Unka Schedule)`;
+      document.getElementById('ring-badge-text').textContent = `🔔 ${format12Hour(slot.time)} • ${slot.emoji} ${slot.label}`;
+      document.getElementById('ring-owner-label').textContent = ownerLabel;
+      document.getElementById('ring-stage-title').textContent = `${slot.emoji} ${slot.label}!`;
+      document.getElementById('ring-stage-subtitle').textContent = "Neeche se apna option chuniye:";
+
+      const optsContainer = document.getElementById('ring-options-container');
+      let html = '';
+
+      if (slot.flow === 'morning') {
+        html = `
+          <button type="button" onclick="handleMorningFlow('already_awake', '${escapeJs(slot.label)}')"
+            class="w-full p-3.5 rounded-2xl bg-emerald-500 text-gray-950 font-extrabold text-xs sm:text-sm shadow-md active:scale-[0.98] transition">
+            1) Main pehle hi uth gaya/gayi tha 😊 (Camera Snap)
+          </button>
+          <button type="button" onclick="handleMorningFlow('just_woke', '${escapeJs(slot.label)}')"
+            class="w-full p-3.5 rounded-2xl bg-amber-400 text-gray-950 font-extrabold text-xs sm:text-sm shadow-md active:scale-[0.98] transition">
+            2) Abhi utha/uthi hoon 🥱 (Camera Snap)
+          </button>
+          <button type="button" onclick="handleMorningFlow('sleeping', '${escapeJs(slot.label)}')"
+            class="w-full p-3.5 rounded-2xl bg-rose-600 border border-rose-300/40 text-white font-extrabold text-xs sm:text-sm shadow-md active:scale-[0.98] transition">
+            3) Abhi so raha/rahi hoon 😴 (20:00 Min Timer)
+          </button>
+        `;
+      } else if (slot.flow === 'chai') {
+        html = `
+          <button type="button" onclick="handleChaiFlow('drank', '${escapeJs(slot.label)}')"
+            class="w-full p-3.5 rounded-2xl bg-emerald-500 text-gray-950 font-extrabold text-xs sm:text-sm shadow-md active:scale-[0.98] transition">
+            1) Chai pi li ☕ (👍 Thumbs Up Snap)
+          </button>
+          <button type="button" onclick="handleChaiFlow('making', '${escapeJs(slot.label)}')"
+            class="w-full p-3.5 rounded-2xl bg-amber-400 text-gray-950 font-extrabold text-xs sm:text-sm shadow-md active:scale-[0.98] transition">
+            2) Abhi ban rahi hai 🫖 (Snap + 15:00 Min Timer)
+          </button>
+          <button type="button" onclick="handleChaiFlow('not_yet', '${escapeJs(slot.label)}')"
+            class="w-full p-3.5 rounded-2xl bg-rose-600 border border-rose-300/40 text-white font-extrabold text-xs sm:text-sm shadow-md active:scale-[0.98] transition">
+            3) Abhi nahi pi ⏳ (15:00 Min Reminder)
+          </button>
+          <button type="button" onclick="handleChaiFlow('not_today', '${escapeJs(slot.label)}')"
+            class="w-full p-3.5 rounded-2xl bg-white/15 border border-white/25 text-rose-100 font-extrabold text-xs sm:text-sm active:scale-[0.98] transition">
+            4) Aaj nahi pi rahe 🚫
+          </button>
+        `;
+      } else if (slot.flow === 'meal') {
+        html = `
+          <button type="button" onclick="handleMealFlow('eaten', '${escapeJs(slot.label)}')"
+            class="w-full p-3.5 rounded-2xl bg-emerald-500 text-gray-950 font-extrabold text-xs sm:text-sm shadow-md active:scale-[0.98] transition">
+            1) Kha liya maine 😋 (👍 Thumbs Up Photo)
+          </button>
+          <button type="button" onclick="handleMealFlow('going_to_eat', '${escapeJs(slot.label)}')"
+            class="w-full p-3.5 rounded-2xl bg-amber-400 text-gray-950 font-extrabold text-xs sm:text-sm shadow-md active:scale-[0.98] transition">
+            2) Khane ja raha/rahi hoon 🍲 (Khane Ki Photo)
+          </button>
+          <button type="button" onclick="handleMealFlow('not_eaten', '${escapeJs(slot.label)}')"
+            class="w-full p-3.5 rounded-2xl bg-rose-600 border border-rose-300/40 text-white font-extrabold text-xs sm:text-sm shadow-md active:scale-[0.98] transition">
+            3) Abhi nahi khaya 👎 (👎 Photo + 15:00 Min Timer)
+          </button>
+        `;
+      } else {
+        html = `
+          <button type="button" onclick="launchSnapModal('${escapeJs(slot.label)}', '${escapeJs(slot.emoji)} ${escapeJs(slot.label)} Done', '${escapeJs(slot.emoji)} ${escapeJs(slot.label)} ki snap bhejiye!', 0)"
+            class="w-full p-3.5 rounded-2xl bg-emerald-500 text-gray-950 font-extrabold text-xs sm:text-sm shadow-md active:scale-[0.98] transition">
+            ✅ Done — Snap Bhejein
+          </button>
+          <button type="button" onclick="dismissRingModal(); startCountdownMinutes(15, '${escapeJs(slot.label)}: 15:00 minute baad phir ring karega!', 'meal')"
+            class="w-full p-3.5 rounded-2xl bg-rose-600 text-white font-extrabold text-xs sm:text-sm shadow-md active:scale-[0.98] transition">
+            ⏳ 15:00 Min Baad Yaad Dilayein
+          </button>
+        `;
+      }
+
+      if (Array.isArray(slot.customOptions) && slot.customOptions.length > 0) {
+        slot.customOptions.forEach(opt => {
+          html += `
+            <button type="button" onclick="launchSnapModal('${escapeJs(slot.label)}', '✨ ${escapeJs(opt)}', '✨ ${escapeJs(opt)} — Photo click karke bhejiye!', 0)"
+              class="w-full p-3 rounded-2xl bg-pink-500/30 border border-pink-300/50 text-white font-extrabold text-xs active:scale-[0.98] transition">
+              ✨ ${escapeHtml(opt)} (Snap)
+            </button>
+          `;
+        });
+      }
+
+      optsContainer.innerHTML = html;
+      document.getElementById('modal-ring-alarm').classList.remove('hidden');
+      startRingtoneAlarm();
+    }
+
+    function openFollowUpAlarmModal(flowType, reasonText) {
+      document.getElementById('ring-badge-text').textContent = "🔔 Timer Khatam — Phir Se Ring!";
+      document.getElementById('ring-owner-label').textContent = reasonText;
+      document.getElementById('ring-stage-title').textContent = "Ab Kya Update Hai? 💕";
+      document.getElementById('ring-stage-subtitle').textContent = reasonText;
+
+      const optsContainer = document.getElementById('ring-options-container');
+      if (flowType === 'chai') {
+        optsContainer.innerHTML = `
+          <button type="button" onclick="handleChaiFlow('drank', 'Evening Chai')"
+            class="w-full p-3.5 rounded-2xl bg-emerald-500 text-gray-950 font-extrabold text-xs sm:text-sm shadow-md">
+            ☕ Pi Li Chai (Haath Mein Cup Ya 👍 Thumbs Up Snap)
+          </button>
+          <button type="button" onclick="handleChaiFlow('not_yet', 'Evening Chai')"
+            class="w-full p-3.5 rounded-2xl bg-rose-600 text-white font-extrabold text-xs sm:text-sm shadow-md">
+            ⏳ Abhi Nahi Pi (15:00 Min Timer Phir Se)
+          </button>
+        `;
+      } else if (flowType === 'morning') {
+        optsContainer.innerHTML = `
+          <button type="button" onclick="handleMorningFlow('just_woke', 'Good Morning')"
+            class="w-full p-3.5 rounded-2xl bg-emerald-500 text-gray-950 font-extrabold text-xs sm:text-sm shadow-md">
+            🌅 Abhi Uth Gaye! Morning Snap Bhejein
+          </button>
+          <button type="button" onclick="handleMorningFlow('sleeping', 'Good Morning')"
+            class="w-full p-3.5 rounded-2xl bg-rose-600 text-white font-extrabold text-xs sm:text-sm shadow-md">
+            😴 Abhi Bhi So Rahe Hain (20:00 Min Timer)
+          </button>
+        `;
+      } else {
+        optsContainer.innerHTML = `
+          <button type="button" onclick="dismissRingModal(); launchSnapModal('Lunch', '✅ Ho Gaya Khana', '🍲 Khane ki plate ya 👍 Thumbs Up photo bhejiye!', 0)"
+            class="w-full p-3.5 rounded-2xl bg-emerald-500 text-gray-950 font-extrabold text-xs sm:text-sm shadow-md">
+            ✅ Ho Gaya Khana (Photo Bhejein)
+          </button>
+          <button type="button" onclick="dismissRingModal(); startCountdownMinutes(15, 'Abhi nahi hua khana — 15:00 minute baad phir ring karega!', 'meal')"
+            class="w-full p-3.5 rounded-2xl bg-rose-600 text-white font-extrabold text-xs sm:text-sm shadow-md">
+            ⏳ Abhi Nahi Hua (15:00 Min Timer)
+          </button>
+        `;
+      }
+
+      document.getElementById('modal-ring-alarm').classList.remove('hidden');
+      startRingtoneAlarm();
+    }
+
+    window.dismissRingModal = function () {
+      stopRingtoneAlarm();
+      document.getElementById('modal-ring-alarm').classList.add('hidden');
+    };
+
+    window.handleMorningFlow = function (choice, slotLabel) {
+      dismissRingModal();
+      if (choice === 'already_awake') {
+        launchSnapModal('Good Morning', '😊 Main Pehle Hi Uth Gaya/Gayi Tha', '😊 Aap pehle hi uth gaye the — camera snap bhejiye!', 0);
+      } else if (choice === 'just_woke') {
+        launchSnapModal('Good Morning', '🥱 Abhi Utha/Uthi Hoon', '🥱 Good Morning snap click karke bhejiye!', 0);
+      } else {
+        startCountdownMinutes(20, 'Good Morning: Abhi so rahe hain — 20:00 minute snooze countdown chal raha hai!', 'morning');
+        openCutePopup('😴❤️', 'Jaldi Utho!', 'Jaldi utho! Itna late nahi sote 🥺❤️');
+      }
+    };
+
+    window.handleMealFlow = function (choice, slotLabel) {
+      dismissRingModal();
+      const stage = slotLabel.toLowerCase().includes('dinner') ? 'Dinner' : 'Lunch';
+      if (choice === 'eaten') {
+        launchSnapModal(stage, `😋 ${slotLabel}: Kha Liya Maine`, '👍 Thumbs Up karke photo click aur send karein!', 0);
+      } else if (choice === 'going_to_eat') {
+        launchSnapModal(stage, `🍲 ${slotLabel}: Khane Ja Raha/Rahi Hoon`, '🍲 Apne khane / plate ki photo click karke send karein!', 0);
+      } else {
+        launchSnapModal(stage, `👎 ${slotLabel}: Abhi Nahi Khaya`, '👎 Thumbs Down photo bhejiye — phir 15:00 minute ka timer shuru hoga!', 15);
+      }
+    };
+
+    window.handleChaiFlow = function (choice, slotLabel) {
+      dismissRingModal();
+      if (choice === 'drank') {
+        launchSnapModal('Chai', '☕ Chai Pi Li', '👍 Thumbs Up karke photo click aur send karein!', 0);
+      } else if (choice === 'making') {
+        launchSnapModal('Chai', '🫖 Chai Abhi Ban Rahi Hai', '🫖 Banti hui chai ki photo bhejiye — 15:00 min baad cup/👍 photo ke liye phir ring karega!', 15);
+      } else if (choice === 'not_yet') {
+        startCountdownMinutes(15, 'Chai abhi nahi pi — 15:00 minute reminder countdown chal raha hai!', 'chai');
+        showToast("⏳", "15:00 minute chai reminder timer shuru!");
+      } else {
+        recordActivityLog({
+          stage: 'Chai',
+          statusBadge: '🚫 Aaj Nahi Pi Rahe',
+          caption: 'Aaj chai nahi pi rahe.',
+          photo: '',
+          filterClass: 'filter-none'
+        });
+        showToast("🚫", "Aaj chai nahi pi rahe — log save ho gaya");
+      }
+    };
+
+    window.triggerEarlyMealSnap = function (slotLabel) {
+      unlockAudioContext();
+      const stage = slotLabel.toLowerCase().includes('dinner') ? 'Dinner' : 'Lunch';
+      launchSnapModal(stage, `⚡ ${slotLabel}: Jaldi Khana Snap`, '⚡ Countdown ke dauran jaldi khana snap click karke send karein!', 0);
+    };
+
+    window.openRandomAnytimeSnap = function () {
+      unlockAudioContext();
+      launchSnapModal('Random Snap', '📸 Random Snap', '📸 Bahar ka khana, cold drink ya koi bhi special snap click karke bhejiye!', 0);
+    };
+
+    // ==================== CAMERA SNAP MODAL (LIVE + UPLOAD FALLBACK + FILTERS) ====================
+    window.launchSnapModal = async function (stage, statusBadge, promptText, followUpMinutes) {
+      pendingSnapMeta = {
+        stage,
+        statusBadge,
+        prompt: promptText,
+        followUpMinutes: followUpMinutes || 0,
+        followUpReason: stage === 'Chai'
+          ? '15:00 minute ho gaye! Pi li chai? Haath mein cup ya 👍 Thumbs Up snap bhejiye!'
+          : `${stage}: 15:00 minute ho gaye! Ho gaya khana ya abhi nahi hua?`,
+        followUpFlowType: stage === 'Chai' ? 'chai' : 'meal'
+      };
+
+      capturedSnapDataUrl = null;
+      camFilterClass = 'filter-none';
+      selectCameraFilter('filter-none');
+      document.getElementById('cam-caption-input').value = '';
+      document.getElementById('cam-context-badge').textContent = statusBadge;
+      document.getElementById('cam-prompt-text').textContent = promptText;
+
+      document.getElementById('cam-preview-img').classList.add('hidden');
+      document.getElementById('cam-fallback-box').classList.add('hidden');
+      document.getElementById('cam-send-bar').classList.add('hidden');
+      document.getElementById('cam-shutter-bar').classList.remove('hidden');
+      document.getElementById('modal-camera').classList.remove('hidden');
+
+      await openCameraStream();
+    };
+
+    async function openCameraStream() {
+      stopCameraStream();
+      const video = document.getElementById('cam-video');
+      video.classList.remove('hidden');
+      try {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          throw new Error("getUserMedia not supported");
+        }
+        camStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: camFacing, width: { ideal: 640 }, height: { ideal: 640 } },
+          audio: false
+        });
+        video.srcObject = camStream;
+        await video.play();
+      } catch (err) {
+        console.warn("Using file upload fallback:", err);
+        video.classList.add('hidden');
+        document.getElementById('cam-fallback-box').classList.remove('hidden');
+      }
+    }
+
+    function stopCameraStream() {
+      if (camStream) {
+        camStream.getTracks().forEach(t => t.stop());
+        camStream = null;
+      }
+    }
+
+    window.flipCameraFacing = async function () {
+      camFacing = camFacing === 'user' ? 'environment' : 'user';
+      await openCameraStream();
+    };
+
+    window.selectCameraFilter = function (filterClass) {
+      camFilterClass = filterClass;
+      const video = document.getElementById('cam-video');
+      const img = document.getElementById('cam-preview-img');
+      const filters = ['filter-none', 'filter-warm', 'filter-pink', 'filter-golden', 'filter-vintage', 'filter-bw'];
+      [video, img].forEach(el => {
+        if (!el) return;
+        filters.forEach(f => el.classList.remove(f));
+        el.classList.add(filterClass);
+      });
+
+      document.querySelectorAll('.filter-chip').forEach(btn => {
+        const active = btn.getAttribute('data-filter') === filterClass;
+        btn.className = active
+          ? "filter-chip px-3 py-1.5 rounded-xl bg-rose-500 text-white text-[11px] font-extrabold shrink-0"
+          : "filter-chip px-3 py-1.5 rounded-xl bg-white/10 text-rose-100 text-[11px] font-extrabold shrink-0";
+      });
+    };
+
+    function getFilterCssValue(filterClass) {
+      switch (filterClass) {
+        case 'filter-warm': return 'contrast(1.06) saturate(1.28) sepia(0.18) brightness(1.04)';
+        case 'filter-pink': return 'contrast(1.03) saturate(1.25) hue-rotate(-10deg) brightness(1.06)';
+        case 'filter-golden': return 'contrast(1.08) saturate(1.38) sepia(0.28) brightness(1.05)';
+        case 'filter-vintage': return 'contrast(1.12) saturate(0.82) sepia(0.35) brightness(0.96)';
+        case 'filter-bw': return 'grayscale(1) contrast(1.15)';
+        default: return 'none';
+      }
+    }
+
+    window.captureSnapPhoto = function () {
+      const video = document.getElementById('cam-video');
+      const canvas = document.getElementById('cam-canvas');
+      const preview = document.getElementById('cam-preview-img');
+
+      if (!video.videoWidth) {
+        showToast("📷", "Camera load ho raha hai ya Upload button use karein");
+        return;
+      }
+
+      const maxDim = 520;
+      const scale = Math.min(maxDim / video.videoWidth, maxDim / video.videoHeight, 1);
+      canvas.width = Math.round(video.videoWidth * scale);
+      canvas.height = Math.round(video.videoHeight * scale);
+
+      const ctx = canvas.getContext('2d');
+      ctx.filter = getFilterCssValue(camFilterClass);
+      if (camFacing === 'user') {
+        ctx.translate(canvas.width, 0);
+        ctx.scale(-1, 1);
+      }
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+      capturedSnapDataUrl = canvas.toDataURL('image/jpeg', 0.72);
+      preview.src = capturedSnapDataUrl;
+      video.classList.add('hidden');
+      preview.classList.remove('hidden');
+      document.getElementById('cam-shutter-bar').classList.add('hidden');
+      document.getElementById('cam-send-bar').classList.remove('hidden');
+      stopCameraStream();
+    };
+
+    window.handleImageFileUpload = function (ev) {
+      const file = ev.target.files && ev.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.getElementById('cam-canvas');
+          const preview = document.getElementById('cam-preview-img');
+          const maxDim = 520;
+          const scale = Math.min(maxDim / img.width, maxDim / img.height, 1);
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+
+          const ctx = canvas.getContext('2d');
+          ctx.filter = getFilterCssValue(camFilterClass);
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+          capturedSnapDataUrl = canvas.toDataURL('image/jpeg', 0.72);
+          preview.src = capturedSnapDataUrl;
+          document.getElementById('cam-video').classList.add('hidden');
+          document.getElementById('cam-fallback-box').classList.add('hidden');
+          preview.classList.remove('hidden');
+          document.getElementById('cam-shutter-bar').classList.add('hidden');
+          document.getElementById('cam-send-bar').classList.remove('hidden');
+          stopCameraStream();
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    };
+
+    window.retakeSnapPhoto = async function () {
+      capturedSnapDataUrl = null;
+      document.getElementById('cam-preview-img').classList.add('hidden');
+      document.getElementById('cam-send-bar').classList.add('hidden');
+      document.getElementById('cam-shutter-bar').classList.remove('hidden');
+      await openCameraStream();
+    };
+
+    window.publishCapturedSnap = function () {
+      if (!capturedSnapDataUrl) {
+        showToast("📷", "Pehle photo click ya upload karein!");
+        return;
+      }
+
+      const caption = document.getElementById('cam-caption-input').value.trim();
+      const followMin = pendingSnapMeta.followUpMinutes;
+      const followReason = pendingSnapMeta.followUpReason;
+      const followType = pendingSnapMeta.followUpFlowType;
+
+      recordActivityLog({
+        stage: pendingSnapMeta.stage,
+        statusBadge: pendingSnapMeta.statusBadge,
+        caption,
+        photo: capturedSnapDataUrl,
+        filterClass: camFilterClass
+      });
+
+      closeCameraModal();
+
+      if (followMin > 0) {
+        startCountdownMinutes(followMin, followReason, followType);
+        showToast("⏳", `${followMin}:00 minute countdown shuru!`);
+      } else {
+        if (typeof confetti === 'function') {
+          confetti({ particleCount: 50, spread: 65, origin: { y: 0.7 }, colors: ['#f43f5e', '#fbbf24', '#ec4899'] });
+        }
+        showToast("💌", "Snap send ho gayi!");
+      }
+    };
+
+    window.closeCameraModal = function () {
+      stopCameraStream();
+      document.getElementById('modal-camera').classList.add('hidden');
+    };
+
+    function recordActivityLog({ stage, statusBadge, caption, photo, filterClass }) {
+      const now = new Date();
+      const timestamp = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      const entry = {
+        id: 'log_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        actorName: loginData.myName,
+        actorType: 'mine',
+        stage,
+        statusBadge,
+        caption,
+        photo,
+        filterClass: filterClass || 'filter-none',
+        timestamp
+      };
+
+      roomState.logs = [entry, ...(roomState.logs || [])].slice(0, 60);
+      if (pendingSnapMeta.followUpMinutes === 0 && roomState.extraTimer) {
+        roomState.extraTimer = null;
+      }
+      saveRoomState();
+      renderFullApp();
+    }
+
+    // ==================== EDITABLE SCHEDULES & CUSTOM OPTIONS ====================
+    window.setScheduleViewOwner = function (ownerKey) {
+      activeScheduleViewOwner = ownerKey;
+      const mineBtn = document.getElementById('view-sched-mine');
+      const partnerBtn = document.getElementById('view-sched-partner');
+      if (ownerKey === 'mine') {
+        mineBtn.className = "py-2 px-3 rounded-xl bg-rose-600 text-white font-extrabold text-xs transition";
+        partnerBtn.className = "py-2 px-3 rounded-xl bg-rose-50 text-rose-900 font-extrabold text-xs transition";
+      } else {
+        partnerBtn.className = "py-2 px-3 rounded-xl bg-rose-600 text-white font-extrabold text-xs transition";
+        mineBtn.className = "py-2 px-3 rounded-xl bg-rose-50 text-rose-900 font-extrabold text-xs transition";
+      }
+      renderTodayView();
+    };
+
+    window.createCustomScheduleSlot = function () {
+      const ownerKey = document.getElementById('new-sch-owner').value;
+      const timeVal = document.getElementById('new-sch-time').value;
+      const emojiVal = document.getElementById('new-sch-emoji').value.trim() || '✨';
+      const labelVal = document.getElementById('new-sch-label').value.trim();
+      const flowVal = document.getElementById('new-sch-flow').value;
+
+      if (!timeVal || !labelVal) {
+        showToast("⚠️", "Time aur Slot Name zaroor daalein!");
+        return;
+      }
+
+      const newSlot = {
+        id: `${ownerKey}_slot_${Date.now()}`,
+        time: timeVal,
+        emoji: emojiVal,
+        label: labelVal,
+        flow: flowVal,
+        enabled: true,
+        customOptions: []
+      };
+
+      const list = [...(roomState.schedules?.[ownerKey] || []), newSlot].sort((a, b) => a.time.localeCompare(b.time));
+      roomState.schedules[ownerKey] = list;
+      document.getElementById('new-sch-label').value = '';
+      saveRoomState();
+      renderFullApp();
+      showToast("✅", `"${labelVal}" slot add ho gaya!`);
+    };
+
+    window.editSlotTimeOrLabel = function (slotId, ownerKey) {
+      const slot = (roomState.schedules?.[ownerKey] || []).find(s => s.id === slotId);
+      if (!slot) return;
+      const newLabel = prompt("Slot ka naya naam likhein:", slot.label);
+      if (newLabel === null) return;
+      const cleanLabel = newLabel.trim() || slot.label;
+
+      const newTime = prompt("Naya time (HH:MM 24h format, jaise 09:00 ya 17:30):", slot.time);
+      if (newTime === null) return;
+      const cleanTime = /^\d{2}:\d{2}$/.test(newTime.trim()) ? newTime.trim() : slot.time;
+
+      slot.label = cleanLabel;
+      slot.time = cleanTime;
+      roomState.schedules[ownerKey].sort((a, b) => a.time.localeCompare(b.time));
+      saveRoomState();
+      renderFullApp();
+      showToast("✏️", "Slot update ho gaya!");
+    };
+
+    window.addCustomOptionToSlot = function (slotId, ownerKey) {
+      const input = document.getElementById(`custom-opt-input-${slotId}`);
+      if (!input) return;
+      const val = input.value.trim();
+      if (!val) {
+        showToast("⚠️", "Custom option likhein!");
+        return;
+      }
+
+      const slot = (roomState.schedules?.[ownerKey] || []).find(s => s.id === slotId);
+      if (!slot) return;
+      slot.customOptions = Array.isArray(slot.customOptions) ? [...slot.customOptions, val] : [val];
+      input.value = '';
+      saveRoomState();
+      renderFullApp();
+      showToast("✨", `Option "${val}" add ho gaya!`);
+    };
+
+    window.removeCustomOption = function (slotId, ownerKey, idx) {
+      const slot = (roomState.schedules?.[ownerKey] || []).find(s => s.id === slotId);
+      if (!slot || !Array.isArray(slot.customOptions)) return;
+      slot.customOptions.splice(idx, 1);
+      saveRoomState();
+      renderFullApp();
+    };
+
+    window.toggleSlotEnabled = function (slotId, ownerKey) {
+      const slot = (roomState.schedules?.[ownerKey] || []).find(s => s.id === slotId);
+      if (!slot) return;
+      slot.enabled = !slot.enabled;
+      saveRoomState();
+      renderFullApp();
+    };
+
+    window.deleteScheduleSlot = function (slotId, ownerKey) {
+      roomState.schedules[ownerKey] = (roomState.schedules?.[ownerKey] || []).filter(s => s.id !== slotId);
+      saveRoomState();
+      renderFullApp();
+      showToast("🗑️", "Slot delete ho gaya");
+    };
+
+    // ==================== RENDERING ====================
+    window.switchMainTab = function (tabName) {
+      ['today', 'schedule', 'history', 'settings'].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.add('hidden');
+        const btn = document.getElementById(`nav-${t}`);
+        if (btn) {
+          btn.className = "py-2 rounded-2xl bg-rose-50 text-rose-900 font-extrabold text-[11px] flex flex-col items-center justify-center gap-0.5 transition";
+        }
+      });
+      document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+      const activeBtn = document.getElementById(`nav-${tabName}`);
+      if (activeBtn) {
+        activeBtn.className = "py-2 rounded-2xl bg-rose-600 text-white font-extrabold text-[11px] flex flex-col items-center justify-center gap-0.5 shadow transition";
+      }
+      if (tabName === 'history') renderHistoryLogs();
+    };
+
+    function renderFullApp() {
+      document.getElementById('hdr-couple-title').textContent = `${loginData.myName} & ${loginData.partnerName}`;
+      document.getElementById('hdr-code-badge').textContent = loginData.coupleCode;
+      document.getElementById('view-sched-mine').textContent = `🕒 ${loginData.myName} (Mera)`;
+      document.getElementById('view-sched-partner').textContent = `💕 ${loginData.partnerName} (Unka)`;
+
+      document.getElementById('set-my-name').textContent = loginData.myName;
+      document.getElementById('set-partner-name').textContent = loginData.partnerName;
+      document.getElementById('set-room-code').textContent = loginData.coupleCode;
+
+      renderTodayView();
+      renderScheduleManager();
+      renderHistoryLogs();
+      updateExtraCountdownTimer();
+    }
+
+    function renderTodayView() {
+      const spotlight = document.getElementById('next-slot-spotlight');
+      const nextSlot = findNextSlotForOwner(activeScheduleViewOwner);
+      const ownerTitle = activeScheduleViewOwner === 'mine' ? `${loginData.myName} (Mera Schedule)` : `${loginData.partnerName} (Unka Schedule)`;
+
+      if (nextSlot) {
+        const remText = getRemainingHMS(nextSlot.time).text;
+        spotlight.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <p class="text-[10px] font-extrabold uppercase tracking-wider text-rose-300">Next Scheduled Slot • ${escapeHtml(ownerTitle)}</p>
+              <h2 class="text-lg font-black text-white">${escapeHtml(nextSlot.emoji)} ${escapeHtml(nextSlot.label)} (${format12Hour(nextSlot.time)})</h2>
+            </div>
+            <button type="button" onclick="ringSlotManually('${nextSlot.id}', '${activeScheduleViewOwner}')"
+              class="px-3 py-2 rounded-2xl bg-rose-500 hover:bg-rose-400 text-white font-extrabold text-xs shadow active:scale-95 transition shrink-0">
+              🔔 Ring
+            </button>
+          </div>
+          <div class="bg-white/10 rounded-2xl px-3.5 py-2 flex items-center justify-between">
+            <span class="text-[11px] font-bold text-rose-200">Time Remaining:</span>
+            <span id="next-slot-live-timer" class="font-mono text-base font-black text-amber-300">${remText}</span>
+          </div>
+        `;
+      } else {
+        spotlight.innerHTML = `<p class="text-xs font-bold text-rose-200">Koi active slot nahi hai. Schedule tab mein slot add ya ON karein.</p>`;
+      }
+
+      const cardsContainer = document.getElementById('routine-countdown-cards');
+      const slots = roomState.schedules?.[activeScheduleViewOwner] || [];
+      cardsContainer.innerHTML = slots.map(slot => {
+        const rem = getRemainingHMS(slot.time).text;
+        const earlyMealBtn = slot.flow === 'meal'
+          ? `<button type="button" onclick="triggerEarlyMealSnap('${escapeJs(slot.label)}')"
+               class="px-2.5 py-1.5 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-900 font-extrabold text-[10px] active:scale-95 transition">
+               ⚡ Early Meal Snap
+             </button>`
+          : '';
+
+        const optBadges = (slot.customOptions || []).map(o =>
+          `<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 text-[10px] font-bold">${escapeHtml(o)}</span>`
+        ).join(' ');
+
+        return `
+          <div class="care-card rounded-3xl p-4 space-y-2.5 ${slot.enabled ? '' : 'opacity-60'}">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5">
+                <div class="w-11 h-11 rounded-2xl bg-rose-100 flex items-center justify-center text-2xl shrink-0">
+                  ${escapeHtml(slot.emoji)}
+                </div>
+                <div>
+                  <p class="text-sm font-black text-rose-950">${escapeHtml(slot.label)}</p>
+                  <p class="text-[11px] font-bold text-rose-700">${format12Hour(slot.time)} ${slot.enabled ? '• Active' : '• Off'}</p>
+                </div>
+              </div>
+              <button type="button" onclick="ringSlotManually('${slot.id}', '${activeScheduleViewOwner}')"
+                class="px-3 py-2 rounded-2xl plum-header text-white font-extrabold text-xs shadow active:scale-95 transition shrink-0">
+                🔔 Ring Now
+              </button>
+            </div>
+
+            <div class="bg-rose-50/90 border border-rose-200/80 rounded-2xl px-3 py-2 flex items-center justify-between">
+              <span class="text-[11px] font-extrabold text-rose-800">Countdown:</span>
+              <span data-live-hhmm="${slot.time}" class="font-mono text-sm font-black text-rose-950">${rem}</span>
+            </div>
+
+            ${optBadges ? `<div class="flex flex-wrap gap-1">${optBadges}</div>` : ''}
+            ${earlyMealBtn ? `<div class="flex justify-end">${earlyMealBtn}</div>` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderScheduleManager() {
+      const container = document.getElementById('manage-slots-list');
+      const groups = [
+        { key: 'mine', title: `Mera Schedule (${loginData.myName})` },
+        { key: 'partner', title: `Unka Schedule (${loginData.partnerName})` }
+      ];
+
+      container.innerHTML = groups.map(grp => {
+        const list = roomState.schedules?.[grp.key] || [];
+        const rows = list.map(slot => {
+          const optChips = (slot.customOptions || []).map((opt, i) => `
+            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-rose-100 text-rose-900 text-[11px] font-bold">
+              ${escapeHtml(opt)}
+              <button type="button" onclick="removeCustomOption('${slot.id}', '${grp.key}', ${i})" class="text-rose-600 font-black">✕</button>
+            </span>
+          `).join('');
+
+          return `
+            <div class="bg-rose-50/80 border border-rose-200 rounded-2xl p-3 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <p class="text-xs font-black text-rose-950">${escapeHtml(slot.emoji)} ${escapeHtml(slot.label)} (${format12Hour(slot.time)})</p>
+                  <p class="text-[10px] font-bold text-rose-700">Flow: ${escapeHtml(slot.flow)}</p>
+                </div>
+                <div class="flex items-center gap-1">
+                  <button type="button" onclick="editSlotTimeOrLabel('${slot.id}', '${grp.key}')"
+                    class="px-2 py-1 rounded-xl bg-amber-200 text-amber-950 text-[10px] font-extrabold">
+                    ✏️ Edit
+                  </button>
+                  <button type="button" onclick="toggleSlotEnabled('${slot.id}', '${grp.key}')"
+                    class="px-2 py-1 rounded-xl text-[10px] font-extrabold ${slot.enabled ? 'bg-emerald-500 text-gray-950' : 'bg-rose-200 text-rose-800'}">
+                    ${slot.enabled ? 'ON' : 'OFF'}
+                  </button>
+                  <button type="button" onclick="deleteScheduleSlot('${slot.id}', '${grp.key}')"
+                    class="px-2 py-1 rounded-xl bg-rose-200 text-rose-900 text-[10px] font-extrabold">
+                    ✕
+                  </button>
+                </div>
+              </div>
+
+              ${optChips ? `<div class="flex flex-wrap gap-1.5">${optChips}</div>` : ''}
+
+              <div class="flex gap-1.5">
+                <input type="text" id="custom-opt-input-${slot.id}" maxlength="28" placeholder="+ Custom option add karein..."
+                  class="flex-1 px-2.5 py-1.5 rounded-xl bg-white border border-rose-200 text-xs font-semibold text-rose-950 focus:outline-none" />
+                <button type="button" onclick="addCustomOptionToSlot('${slot.id}', '${grp.key}')"
+                  class="px-3 py-1.5 rounded-xl bg-rose-600 text-white text-[11px] font-extrabold active:scale-95 transition">
+                  Add
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        return `
+          <div class="care-card rounded-3xl p-4 space-y-2.5">
+            <h3 class="text-xs font-black uppercase tracking-wider text-rose-900">${escapeHtml(grp.title)}</h3>
+            <div class="space-y-2">${rows}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderHistoryLogs() {
+      const listEl = document.getElementById('history-logs-list');
+      if (!listEl) return;
+
+      const personFilter = document.getElementById('filter-log-person')?.value || 'all';
+      const stageFilter = document.getElementById('filter-log-stage')?.value || 'all';
+
+      const items = (roomState.logs || []).filter(item => {
+        if (personFilter === 'mine' && item.actorName !== loginData.myName) return false;
+        if (personFilter === 'partner' && item.actorName === loginData.myName) return false;
+        if (stageFilter !== 'all' && item.stage !== stageFilter) return false;
+        return true;
+      });
+
+      if (items.length === 0) {
+        listEl.innerHTML = `<div class="care-card rounded-2xl p-5 text-center text-xs font-bold text-rose-800">Abhi koi history log nahi hai. Ring alarm ya Random Snap se snap bhejein!</div>`;
+        return;
+      }
+
+      listEl.innerHTML = items.map(item => {
+        const imgHtml = item.photo
+          ? `<img src="${item.photo}" alt="${escapeHtml(item.statusBadge)}" class="w-full max-h-72 object-cover ${escapeHtml(item.filterClass || 'filter-none')}" />`
+          : '';
+        return `
+          <article class="care-card rounded-3xl overflow-hidden">
+            <div class="px-4 py-2.5 bg-rose-50/90 border-b border-rose-200/70 flex items-center justify-between gap-2">
+              <div>
+                <p class="text-xs font-black text-rose-950">${escapeHtml(item.actorName)} <span class="text-rose-600 font-bold">• ${escapeHtml(item.timestamp)}</span></p>
+                <p class="text-[10px] font-bold text-rose-700">${escapeHtml(item.stage)}</p>
+              </div>
+              <span class="px-2.5 py-1 rounded-full bg-rose-600 text-white text-[10px] font-extrabold">
+                ${escapeHtml(item.statusBadge)}
+              </span>
+            </div>
+            ${imgHtml}
+            <div class="px-4 py-2.5">
+              <p class="text-xs font-bold text-rose-950">
+                ${item.caption ? `"${escapeHtml(item.caption)}"` : 'Care snap 💕'}
+              </p>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    // ==================== POPUP, TOAST & ESCAPE HELPERS ====================
+    function openCutePopup(emoji, title, msg) {
+      document.getElementById('cute-popup-emoji').textContent = emoji;
+      document.getElementById('cute-popup-title').textContent = title;
+      document.getElementById('cute-popup-message').textContent = msg;
+      document.getElementById('modal-cute-popup').classList.remove('hidden');
+    }
+
+    window.closeCutePopup = function () {
+      document.getElementById('modal-cute-popup').classList.add('hidden');
+    };
+
+    let toastTimer = null;
+    function showToast(icon, msg) {
+      const banner = document.getElementById('toast-banner');
+      document.getElementById('toast-icon').textContent = icon;
+      document.getElementById('toast-text').textContent = msg;
+      banner.classList.remove('opacity-0', '-translate-y-4');
+      banner.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        banner.classList.remove('opacity-100', 'translate-y-0');
+        banner.classList.add('opacity-0', '-translate-y-4');
+      }, 3200);
+    }
+
+    function format12Hour(hhmm) {
+      const [hStr, mStr] = (hhmm || '09:00').split(':');
+      let h = parseInt(hStr, 10) || 0;
+      const suffix = h >= 12 ? 'PM' : 'AM';
+      h = h % 12 || 12;
+      return `${h}:${mStr} ${suffix}`;
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function escapeJs(str) {
+      return String(str || '')
+        .replace(/\\/g, '\\\\')
+        .replace(/'/g, "\\'")
+        .replace(/"/g, '\\"');
+    }
+  </script>
+</body>
+</html>
