@@ -12,5 +12,5 @@ jobs:
           name: Build Android APK
           command: npm run build
       - store_artifacts:
-          path: android/app/build/outputs/apk/release
+          path: android/app/build/outputs/apk
 
