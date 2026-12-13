@@ -1,25 +1,23 @@
-push: # trigger workflow
-
-branches: [ main \]
+push:
+  branches: [ main ]
 
 jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v3
 
-build:
+    - name: Setup Node.js
+      uses: actions/setup-node@v3
+      with:
+        node-version: '18'
 
-runs-on: ubuntu-latest
+    - name: Install dependencies
+      run: npm install
 
-steps:
+    - name: Build APK
+      run: npm run build
 
-uses: actions/checkout@v3
+    - name: Sync Android
+      run: npx cap sync android
 
-name: Setup Node.js uses: actions/setup-node@v3 with:
-
-node-version: '18'
-
-\- name: Install dependencies
-
-run: npm install
-
-- name: Build APK
-
-run: npm run build
