@@ -10,7 +10,7 @@ jobs:
           command: npm install
       - run:
           name: Build Android APK
-          command: npm run build
+          command: gradlew assembleDebug
       - store_artifacts:
           path: android/app/build/outputs/apk
 
