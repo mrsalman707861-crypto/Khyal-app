@@ -1,3 +1,4 @@
+version: 2.1
 jobs:
   build:
     docker:
@@ -10,7 +11,9 @@ jobs:
       - run:
           name: Build Android APK
           command: npm run build
-    - store_artifacts:
+      - store_artifacts:
           path: android/app/build/outputs/apk
+
+
 
           
